@@ -5,7 +5,10 @@ export
 SHELL := /bin/bash
 IMAGE_VERSION = $(shell git rev-parse --short HEAD)
 
-.PHONY: build release
+.PHONY: test build release
+
+test:
+	go vet ./... && go test ./...
 
 build:
 	docker buildx build \

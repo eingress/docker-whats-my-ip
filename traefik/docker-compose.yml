@@ -1,15 +1,10 @@
-version: '3'
-
 networks:
   default:
-    external:
-      name: ${DEFAULT_NETWORK}
+    name: ${DEFAULT_NETWORK}
+    external: true
 
 services:
-  whoami:
-    env_file:
-      - ./.env
-
+  whats-my-ip:
     image: ${IMAGE_NAME}
 
     hostname: ${HOST_NAME}
@@ -19,5 +14,6 @@ services:
       - traefik.http.routers.${SERVICE_NAME}.entrypoints=https
       - traefik.http.routers.${SERVICE_NAME}.tls=true
       - traefik.http.routers.${SERVICE_NAME}.tls.certresolver=letsencrypt
+      - traefik.http.services.${SERVICE_NAME}.loadbalancer.server.port=10101
 
     restart: unless-stopped

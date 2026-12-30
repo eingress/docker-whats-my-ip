@@ -1,28 +1,29 @@
+ARG GO_IMAGE_VERSION=alpine
 
-ARG GO_IMAGE_VERSION
+FROM --platform=$BUILDPLATFORM golang:${GO_IMAGE_VERSION} AS builder
 
-FROM golang:${GO_IMAGE_VERSION:-alpine} AS builder
-
-LABEL maintainer="Scott Mathieson <scott@eingress.io>"
-
-RUN mkdir /build
-
-COPY *.go /build/
-COPY go.mod /build/
-COPY cmd/ /build/cmd/
+ARG TARGETOS
+ARG TARGETARCH
 
 WORKDIR /build
 
-RUN go env -w CGO_ENABLED=0 && \
-    go build -a -o main . && \
-    go build -a -o healthcheck ./cmd/healthcheck/
+COPY go.mod *.go ./
+COPY cmd/ ./cmd/
+
+RUN export CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH && \
+    go build -trimpath -ldflags="-s -w" -o main . && \
+    go build -trimpath -ldflags="-s -w" -o healthcheck ./cmd/healthcheck/
 
 FROM scratch
+
+LABEL maintainer="Scott Mathieson <scott@eingress.io>"
 
 WORKDIR /
 
 COPY --from=builder /build/main .
 COPY --from=builder /build/healthcheck .
+
+USER 65534:65534
 
 EXPOSE 10101
 
